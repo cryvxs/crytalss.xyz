@@ -1,12 +1,12 @@
 {
-  "updated_at": "2026-11-29T17:29:23+00:00",
+  "updated_at": "2026-11-29T23:17:13+00:00",
   "now_playing": false,
   "paused": false,
   "track": {
-    "name": "Coming Home",
-    "artists": "beabadoobee",
-    "artwork_url": "https://i.scdn.co/image/ab67616d0000b2737d9a2e7835a178df7b0153aa",
-    "url": "https://open.spotify.com/track/36FgNo5lmrUUSrDqXJLsrz",
-    "played_at": "2026-11-29T05:57:41.313Z"
+    "name": "New Perspective",
+    "artists": "Panic! At The Disco",
+    "artwork_url": "https://i.scdn.co/image/ab67616d0000b273d536799e5d59ff3f42874aec",
+    "url": "https://open.spotify.com/track/5psEUJWeJU2BiOYyWdjgxZ",
+    "played_at": "2026-11-29T20:12:04.008Z"
   }
 }
