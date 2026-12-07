@@ -1,9 +1,13 @@
 {
-  "updated_at": "2026-12-06T23:38:53Z",
+  "updated_at": "2026-12-07T04:37:52Z",
   "steamid": "76561199105502199",
   "persona_name": "cry",
-  "now_playing": false,
-  "current_game": null,
+  "now_playing": true,
+  "current_game": {
+    "name": "SONIC PICO PARK",
+    "appid": "4304060",
+    "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4304060/193353d185ee1af3d51068346d9d1a32e81e8ec5/header.jpg?t=1794470411"
+  },
   "recent_game": {
     "name": "Danganronpa V3: Killing Harmony",
     "appid": 567640,
