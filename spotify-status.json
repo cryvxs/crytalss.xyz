@@ -1,12 +1,12 @@
 {
-  "updated_at": "2026-12-06T08:47:58+00:00",
+  "updated_at": "2026-12-10T20:08:57+00:00",
   "now_playing": false,
   "paused": false,
   "track": {
-    "name": "The Less I Know The Better",
-    "artists": "Tame Impala",
-    "artwork_url": "https://i.scdn.co/image/ab67616d0000b2739e1cfc756886ac782e363d79",
-    "url": "https://open.spotify.com/track/6K4t31amVTZDgR3sKmwUJJ",
-    "played_at": "2026-12-06T06:07:07.164Z"
+    "name": "this is me trying",
+    "artists": "Taylor Swift",
+    "artwork_url": "https://i.scdn.co/image/ab67616d0000b27395f754318336a07e85ec59bc",
+    "url": "https://open.spotify.com/track/7kt9e9LFSpN1zQtYEl19o1",
+    "played_at": "2026-12-10T09:45:54.914Z"
   }
 }
