@@ -1,12 +1,12 @@
 {
-  "updated_at": "2026-12-10T20:08:57+00:00",
+  "updated_at": "2026-12-12T18:31:52+00:00",
   "now_playing": false,
   "paused": false,
   "track": {
-    "name": "this is me trying",
-    "artists": "Taylor Swift",
-    "artwork_url": "https://i.scdn.co/image/ab67616d0000b27395f754318336a07e85ec59bc",
-    "url": "https://open.spotify.com/track/7kt9e9LFSpN1zQtYEl19o1",
-    "played_at": "2026-12-10T09:45:54.914Z"
+    "name": "Naked In Manhattan",
+    "artists": "Chappell Roan",
+    "artwork_url": "https://i.scdn.co/image/ab67616d0000b27396fa88fb1789be437d5cb4b6",
+    "url": "https://open.spotify.com/track/4LKYOetuIF5c9XjeLBL9av",
+    "played_at": "2026-12-12T11:05:04.068Z"
   }
 }
