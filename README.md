@@ -12,9 +12,13 @@ cargo install trunk
 trunk serve
 ```
 
-Create the static deployment bundle with `trunk build --release`. Deploy the
-generated `dist/` directory as the site root. The status JSON files and the
-`Images/`, `css/`, and `fontface/` assets are copied into that bundle.
+Create the static deployment bundle with `trunk build --release`. The
+`Deploy GitHub Pages` workflow builds and deploys the generated `dist/`
+directory on pushes to `main`.
+
+For the first deployment, set the repository's **Settings → Pages → Build and
+deployment → Source** to **GitHub Actions**. The workflow also runs after
+Last.fm status changes so the published status JSON stays current.
 
 The message form continues to use the existing Cloudflare Worker endpoint.
 
@@ -31,5 +35,6 @@ the workflow and is not included in the website bundle.
 
 The page view count is stored by the Cloudflare Worker in a SQLite-backed
 Durable Object. After changing `worker/index.js` or `wrangler.toml`, deploy the
-updated worker from the repository root with `wrangler deploy`. It stores only
-the total count, not visitor IP addresses.
+updated worker from the repository root with `npx wrangler@latest deploy`
+(requires Node.js and npm). It stores only the total count, not visitor IP
+addresses.
