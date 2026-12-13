@@ -10,7 +10,6 @@ on:
 
 jobs:
   update-listenbrainz-status:
-    if: ${{ vars.LISTENBRAINZ_USERNAME != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -23,7 +22,7 @@ jobs:
 
       - name: Fetch ListenBrainz status
         env:
-          LISTENBRAINZ_USERNAME: ${{ vars.LISTENBRAINZ_USERNAME }}
+          LISTENBRAINZ_USERNAME: ${{ vars.LISTENBRAINZ_USERNAME || secrets.LISTENBRAINZ_USERNAME }}
         run: |
           python3 - <<'PY'
           import datetime
@@ -36,7 +35,9 @@ jobs:
 
           username = os.environ.get('LISTENBRAINZ_USERNAME', '').strip()
           if not username:
-              raise SystemExit('Missing LISTENBRAINZ_USERNAME repository variable')
+              raise SystemExit(
+                  'Missing LISTENBRAINZ_USERNAME; set it as a repository Actions variable or secret'
+              )
 
           encoded_username = urllib.parse.quote(username, safe='')
           api_root = f'https://api.listenbrainz.org/1/user/{encoded_username}'

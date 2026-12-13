@@ -30,7 +30,8 @@ minutes from ListenBrainz. To connect it:
 1. Create a free account at <https://listenbrainz.org/> and copy your username.
 2. In the repository, open **Settings → Secrets and variables → Actions →
    Variables → New repository variable**. Set the name to
-   `LISTENBRAINZ_USERNAME` and the value to your ListenBrainz username.
+   `LISTENBRAINZ_USERNAME` and the value to your ListenBrainz username. (If you
+   already added it as a repository secret, the workflow accepts that too.)
 3. Run the **ListenBrainz status update** workflow once. The site keeps linking
    to the existing Last.fm profile; only the listening data source changes.
 
