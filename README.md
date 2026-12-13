@@ -18,18 +18,29 @@ directory on pushes to `main`.
 
 For the first deployment, set the repository's **Settings → Pages → Build and
 deployment → Source** to **GitHub Actions**. The workflow also runs after
-Last.fm status changes so the published status JSON stays current.
+ListenBrainz status changes so the published status JSON stays current.
 
 The message form continues to use the existing Cloudflare Worker endpoint.
 
-## Last.fm status
+## Listening status
 
-The listening widget reads `lastfm-status.json`, which the Last.fm status
-workflow refreshes every five minutes. Create a key at
-<https://www.last.fm/api/account/create>, add it as a `LASTFM_API_KEY`
-repository secret under **Settings → Secrets and variables → Actions**, then
-run the **Last.fm status update** workflow once. The API key is only used by
-the workflow and is not included in the website bundle.
+The listening widget reads `listenbrainz-status.json`, updated every five
+minutes from ListenBrainz. To connect it:
+
+1. Create a free account at <https://listenbrainz.org/> and copy your username.
+2. In the repository, open **Settings → Secrets and variables → Actions →
+   Variables → New repository variable**. Set the name to
+   `LISTENBRAINZ_USERNAME` and the value to your ListenBrainz username.
+3. Run the **ListenBrainz status update** workflow once. The site keeps linking
+   to the existing Last.fm profile; only the listening data source changes.
+
+To scrobble Spotify on Windows, install
+[Fluent Scrobbler](https://github.com/snw-mint/fluent-scrobbler), open its
+**Account** tab, and connect ListenBrainz using your user token from
+<https://listenbrainz.org/settings/>. The app supports Spotify desktop and
+Spotify Web Player. The token stays in the scrobbler and is not needed by this
+website. After playing a track, the scheduled workflow will publish the
+ListenBrainz status on its next run.
 
 ## Global page views
 

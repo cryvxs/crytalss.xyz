@@ -841,7 +841,7 @@ body.easter-egg .lastfm-link:hover {
   background-color: transparent;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 440'%3E%3Cdefs%3E%3ClinearGradient id='lime' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop stop-color='%23c7ef89'/%3E%3Cstop offset='1' stop-color='%239abf62'/%3E%3C/linearGradient%3E%3ClinearGradient id='olive' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop stop-color='%2396b85f'/%3E%3Cstop offset='1' stop-color='%234f623d'/%3E%3C/linearGradient%3E%3ClinearGradient id='deep' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop stop-color='%23353d30'/%3E%3Cstop offset='1' stop-color='%2316191d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23lime)' d='M0 0h1200v108c-210 52-360 34-600-12S210 56 0 108z'/%3E%3Cpath fill='url(%23olive)' d='M0 204c210-72 390-38 600 22s390 66 600-22v100c-200 68-380 44-600-14S200 242 0 304z'/%3E%3Cpath fill='url(%23deep)' d='M0 350c220-76 400-30 600 24s380 70 600-22v88c-240 30-400 8-600-28s-390-45-600 10z'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
-  background-size: 1200px 520px;
+  background-size: 1200px 440px;
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
   animation: profile-wave-drift 52s linear infinite;

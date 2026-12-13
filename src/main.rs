@@ -11,14 +11,14 @@ const LASTFM_PROFILE_URL: &str = "https://www.last.fm/user/crystalvxs";
 const PAGE_VIEWS_ENDPOINT: &str = "https://crytalss-message-relay.noahkaminskyg.workers.dev/views";
 
 #[derive(Clone, Debug, Deserialize)]
-struct LastFmData {
+struct ListenBrainzData {
     updated_at: Option<String>,
     now_playing: Option<bool>,
-    track: Option<LastFmTrack>,
+    track: Option<ListenBrainzTrack>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct LastFmTrack {
+struct ListenBrainzTrack {
     name: Option<String>,
     artists: Option<String>,
     artwork_url: Option<String>,
@@ -92,7 +92,7 @@ fn track_time_ago(played_at: Option<&str>) -> Option<String> {
 
 #[function_component(App)]
 fn app() -> Html {
-    let lastfm = use_state(|| LoadState::<LastFmData>::Loading);
+    let listening = use_state(|| LoadState::<ListenBrainzData>::Loading);
     let steam = use_state(|| LoadState::<SteamData>::Loading);
     let page_view_count = use_state(|| None::<u64>);
     let emoji = use_state(|| "Images/emoji.png".to_string());
@@ -107,16 +107,16 @@ fn app() -> Html {
     let tree_click_cooldown = use_state(|| false);
 
     {
-        let lastfm = lastfm.clone();
+        let listening = listening.clone();
         let steam = steam.clone();
         use_effect_with((), move |_| {
-            let lastfm_initial = lastfm.clone();
+            let listening_initial = listening.clone();
             spawn_local(async move {
-                lastfm_initial.set(match fetch_status("/lastfm-status.json").await {
+                listening_initial.set(match fetch_status("/listenbrainz-status.json").await {
                     Ok(data) => LoadState::Loaded(data),
                     Err(error) => {
                         web_sys::console::error_1(
-                            &format!("Last.fm status fetch failed: {error}").into(),
+                            &format!("ListenBrainz status fetch failed: {error}").into(),
                         );
                         LoadState::Failed
                     }
@@ -136,15 +136,15 @@ fn app() -> Html {
                 });
             });
 
-            let lastfm_refresh = lastfm.clone();
-            let lastfm_interval = Interval::new(30_000, move || {
-                let lastfm = lastfm_refresh.clone();
+            let listening_refresh = listening.clone();
+            let listening_interval = Interval::new(30_000, move || {
+                let listening = listening_refresh.clone();
                 spawn_local(async move {
-                    lastfm.set(match fetch_status("/lastfm-status.json").await {
+                    listening.set(match fetch_status("/listenbrainz-status.json").await {
                         Ok(data) => LoadState::Loaded(data),
                         Err(error) => {
                             web_sys::console::error_1(
-                                &format!("Last.fm status fetch failed: {error}").into(),
+                                &format!("ListenBrainz status fetch failed: {error}").into(),
                             );
                             LoadState::Failed
                         }
@@ -168,7 +168,7 @@ fn app() -> Html {
                 });
             });
 
-            || drop((lastfm_interval, steam_interval))
+            || drop((listening_interval, steam_interval))
         });
     }
 
@@ -341,15 +341,16 @@ fn app() -> Html {
         })
     };
 
-    let (lastfm_status, lastfm_track, lastfm_artist, lastfm_artwork) = match &*lastfm {
+    let (listening_status, listening_track, listening_artist, listening_artwork) = match &*listening
+    {
         LoadState::Loading => (
-            "Last.fm loading...".to_string(),
+            "ListenBrainz loading...".to_string(),
             "fetching the latest track…".to_string(),
             String::new(),
             None,
         ),
         LoadState::Failed => (
-            "Last.fm unavailable".into(),
+            "ListenBrainz unavailable".into(),
             "try again later".into(),
             String::new(),
             None,
@@ -374,13 +375,13 @@ fn app() -> Html {
                 )
             }
             _ if data.updated_at.is_none() => (
-                "Last.fm not synced".into(),
+                "ListenBrainz not configured".into(),
                 "waiting for the first update".into(),
                 String::new(),
                 None,
             ),
             _ => (
-                "Last.fm status".into(),
+                "ListenBrainz status".into(),
                 "nothing playing yet".into(),
                 String::new(),
                 None,
@@ -527,13 +528,13 @@ fn app() -> Html {
                     <div class="card-header"><h2>{"what i'm listening to"}</h2></div>
                     <div class="feature-widget lastfm-widget">
                         <img id="lastfmArtwork" class="lastfm-artwork live-artwork"
-                            src={lastfm_artwork.clone().unwrap_or_else(|| "Images/lastfm.png".into())}
-                            style={if lastfm_artwork.is_some() { "display: block" } else { "display: none" }}
-                            alt="Last.fm album artwork" />
+                            src={listening_artwork.clone().unwrap_or_else(|| "Images/lastfm.png".into())}
+                            style={if listening_artwork.is_some() { "display: block" } else { "display: none" }}
+                            alt="Album artwork" />
                         <div class="lastfm-info">
-                            <div class="lastfm-status" id="lastfmStatus">{lastfm_status}</div>
-                            <div class="lastfm-track" id="lastfmTrack">{lastfm_track}</div>
-                            <div class="lastfm-artist" id="lastfmArtist">{lastfm_artist}</div>
+                            <div class="lastfm-status" id="lastfmStatus">{listening_status}</div>
+                            <div class="lastfm-track" id="lastfmTrack">{listening_track}</div>
+                            <div class="lastfm-artist" id="lastfmArtist">{listening_artist}</div>
                         </div>
                         <a class="lastfm-link" id="lastfmLink" href={LASTFM_PROFILE_URL} target="_blank"
                             rel="noreferrer noopener" title="Last.fm" aria-label="Open Last.fm profile">
