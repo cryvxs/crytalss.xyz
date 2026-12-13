@@ -1,5 +1,10 @@
 {
-  "updated_at": null,
+  "updated_at": "2026-12-13T09:53:01Z",
   "now_playing": false,
-  "track": null
+  "track": {
+    "name": "piano in the sky",
+    "artists": "Mikayla Geier",
+    "artwork_url": "https://coverartarchive.org/release/474a8945-5274-4b37-8bee-55039a7c380b/43438377642-250.jpg",
+    "played_at": "2026-12-13T08:41:54Z"
+  }
 }
