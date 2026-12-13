@@ -1,118 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>info</title>
-
-<!-- Page styles and dynamic emoji favicon. -->
-<link rel="icon" type="image/png" href="Images/rainy.png">
-<link rel="stylesheet" href="css/style.css">
-</head>
-
-<body>
-
-<main class="dashboard-grid">
-  <!-- Profile -->
-  <section class="dashboard-card intro-card">
-    <div class="card-mark">info</div>
-    <div class="intro-content">
-      <div class="intro-copy">
-        <h1>i'm cry <img id="profileEmoji" class="profile-emoji" src="Images/emoji.png" alt=""></h1>
-        <ul>
-          <li>i like playing games</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- Spotify status -->
-  <section class="dashboard-card listening-card">
-    <div class="card-mark">music</div>
-    <div class="card-header">
-      <h2>what i'm listening to</h2>
-    </div>
-    <div class="feature-widget spotify-widget">
-      <img id="spotifyArtwork" class="spotify-artwork live-artwork" src="Images/spotify.png" alt="Spotify artwork">
-      <div class="spotify-info">
-        <div class="spotify-status" id="spotifyStatus">spotify loading...</div>
-        <div class="spotify-track" id="spotifyTrack">fetching the latest track…</div>
-        <div class="spotify-artist" id="spotifyArtist"></div>
-      </div>
-      <a class="spotify-link" id="spotifyLink" href="https://open.spotify.com/" target="_blank" rel="noreferrer noopener" title="Spotify" aria-label="Open track on Spotify">
-        <img src="Images/spotify.png" alt="">
-      </a>
-    </div>
-  </section>
-
-  <!-- Social links -->
-  <section class="dashboard-card links-card">
-    <div class="card-mark">links</div>
-    <div class="card-header">
-      <h2>where to find me</h2>
-    </div>
-    <div class="buttons">
-      <a href="https://steamcommunity.com/id/cry_tals" target="_blank">
-        <img src="Images/steam.webp" alt="Steam">
-        <div><div class="linkLabel">Steam</div><div class="linkSubtext">cry_tals</div></div>
-      </a>
-      <a href="https://discord.com/users/955250582078238730" target="_blank">
-        <img src="Images/discord.webp" alt="Discord">
-        <div><div class="linkLabel">Discord</div><div class="linkSubtext">cry_tals</div></div>
-      </a>
-      <a href="https://www.tiktok.com/@cry_tals" target="_blank">
-        <img src="Images/tiktok.webp" alt="TikTok">
-        <div><div class="linkLabel">TikTok</div><div class="linkSubtext">cry_tals</div></div>
-      </a>
-      <a href="https://www.roblox.com/users/679387671/profile" target="_blank">
-        <img src="Images/roblox.webp" alt="Roblox">
-        <div><div class="linkLabel">Roblox</div><div class="linkSubtext">cry_tals</div></div>
-      </a>
-      <a href="https://last.fm/user/crystalvxs" target="_blank">
-        <img src="Images/lastfm.png" alt="Last.fm">
-        <div><div class="linkLabel">Last.fm</div><div class="linkSubtext">crystalvxs</div></div>
-      </a>
-    </div>
-  </section>
-
-  <!-- Steam status and recently played games -->
-  <section class="dashboard-card playing-card">
-    <div class="card-mark">games</div>
-    <div class="card-header">
-      <h2>what i'm playing</h2>
-    </div>
-    <div class="feature-widget steam-widget">
-      <img id="steamArtwork" class="steam-artwork live-artwork" src="Images/steam.webp" alt="Steam artwork">
-      <div class="steam-info">
-        <div class="steam-status" id="steamStatus">steam loading...</div>
-        <div class="steam-game" id="steamGame">fetching steam data…</div>
-        <div class="steam-detail" id="steamDetail"></div>
-      </div>
-      <a class="steam-link" id="steamLink" href="https://steamcommunity.com/id/cry_tals" target="_blank" rel="noreferrer noopener" title="Steam" aria-label="Steam">
-        <img src="Images/steam.webp" alt="Steam">
-      </a>
-    </div>
-    <div class="recent-games">
-      <div class="favorite-games" id="recentGames"></div>
-    </div>
-  </section>
-</main>
-
-<section class="contact-card" aria-label="Send a message">
-  <form id="messageForm" class="message-form">
-    <input id="messageText" name="message" type="text" maxlength="1983" placeholder="Want to say something?" aria-label="Your message" autocomplete="off">
-    <input class="message-honeypot" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <button type="submit">send</button>
-  </form>
-  <p id="messageFormStatus" class="message-form-status" role="status" aria-live="polite"></p>
-</section>
-
-<!-- Easter egg artwork is hidden until enabled by main.js. -->
-<img id="easter-egg-tree" src="Images/tree.webp" alt="Tree">
-<img id="easter-egg-man" src="Images/man.png" alt="Man">
-<img id="easter-egg-man2" src="Images/man2.png" alt="Man2">
-<img id="easter-egg-man3" src="Images/man3.png" alt="Man3">
-
-<script src="js/main.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>info</title>
+    <link rel="icon" type="image/png" href="Images/rainy.png">
+    <link rel="stylesheet" href="css/style.css">
+    <link data-trunk rel="copy-dir" href="Images">
+    <link data-trunk rel="copy-dir" href="fontface">
+    <link data-trunk rel="copy-dir" href="css">
+    <link data-trunk rel="copy-file" href="CNAME">
+    <link data-trunk rel="copy-file" href="lastfm-status.json">
+    <link data-trunk rel="copy-file" href="steam-status.json">
+    <link data-trunk rel="rust" href="Cargo.toml">
+  </head>
+  <body>
+    <div id="app" style="display: contents"></div>
+  </body>
 </html>

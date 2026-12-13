@@ -1,4 +1,5 @@
 const ALLOWED_ORIGIN = "https://crytalss.xyz";
+const LOCAL_PAGE_VIEW_ORIGIN = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
 const MESSAGE_MAX_LENGTH = 1983;
 const RATE_LIMIT_WINDOW_MS = 30_000;
 const recentSubmissions = new Map();
@@ -6,7 +7,7 @@ const recentSubmissions = new Map();
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
@@ -27,12 +28,33 @@ function jsonResponse(body, status, origin) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
-    if (origin !== ALLOWED_ORIGIN) {
+    const isPageViewRoute = new URL(request.url).pathname === "/views";
+    const isLocalPageViewOrigin = isPageViewRoute && origin && LOCAL_PAGE_VIEW_ORIGIN.test(origin);
+    if (origin !== ALLOWED_ORIGIN && !isLocalPageViewOrigin) {
       return new Response("Forbidden", { status: 403 });
     }
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+    if (isPageViewRoute) {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Method not allowed" }, 405, origin);
+      }
+      if (!env.PAGE_VIEW_COUNTER) {
+        return jsonResponse({ error: "Page view counter is not configured" }, 503, origin);
+      }
+
+      const counterId = env.PAGE_VIEW_COUNTER.idFromName("crytalss.xyz");
+      const counter = env.PAGE_VIEW_COUNTER.get(counterId);
+      const response = await counter.fetch("https://page-view-counter/increment", {
+        method: "POST"
+      });
+      if (!response.ok) {
+        console.error("Page view counter returned HTTP", response.status);
+        return jsonResponse({ error: "Unable to update page views" }, 502, origin);
+      }
+      return jsonResponse(await response.json(), 200, origin);
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "Method not allowed" }, 405, origin);
@@ -88,3 +110,35 @@ export default {
     return jsonResponse({ ok: true }, 200, origin);
   }
 };
+
+export class PageViewCounter {
+  constructor(state) {
+    this.state = state;
+  }
+
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    this.state.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS page_views (id INTEGER PRIMARY KEY CHECK (id = 1), views INTEGER NOT NULL)"
+    );
+    this.state.storage.sql.exec(
+      "INSERT OR IGNORE INTO page_views (id, views) VALUES (1, 0)"
+    );
+    this.state.storage.sql.exec(
+      "UPDATE page_views SET views = views + 1 WHERE id = 1"
+    );
+    const row = this.state.storage.sql
+      .exec("SELECT views FROM page_views WHERE id = 1")
+      .one();
+
+    return new Response(JSON.stringify({ views: Number(row.views) }), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+}
