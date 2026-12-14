@@ -1,28 +1,61 @@
 use gloo_net::http::Request;
-use gloo_timers::callback::{Interval, Timeout};
+use gloo_timers::callback::Interval;
 use serde::Deserialize;
 use wasm_bindgen::JsCast;
-use wasm_bindgen_futures::spawn_local;
+use wasm_bindgen_futures::{spawn_local, JsFuture};
 use web_sys::{HtmlInputElement, SubmitEvent};
 use yew::prelude::*;
 
 const MESSAGE_ENDPOINT: &str = "https://crytalss-message-relay.noahkaminskyg.workers.dev";
 const LASTFM_PROFILE_URL: &str = "https://www.last.fm/user/crystalvxs";
 const PAGE_VIEWS_ENDPOINT: &str = "https://crytalss-message-relay.noahkaminskyg.workers.dev/views";
+const LISTENBRAINZ_USERNAME: &str = "cry_tals";
+const LISTENBRAINZ_POLL_INTERVAL_MS: u32 = 10_000;
+const PAGE_VIEW_COOKIE_NAME: &str = "crytalss_page_view_id";
+const PAGE_VIEW_COOKIE_MAX_AGE_SECONDS: u32 = 31_536_000;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug)]
 struct ListenBrainzData {
-    updated_at: Option<String>,
-    now_playing: Option<bool>,
+    now_playing: bool,
     track: Option<ListenBrainzTrack>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug)]
 struct ListenBrainzTrack {
-    name: Option<String>,
-    artists: Option<String>,
+    name: String,
+    artists: String,
     artwork_url: Option<String>,
-    played_at: Option<String>,
+    played_at: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct ListenBrainzApiResponse {
+    payload: ListenBrainzApiPayload,
+}
+
+#[derive(Deserialize)]
+struct ListenBrainzApiPayload {
+    #[serde(default)]
+    listens: Vec<ListenBrainzApiListen>,
+}
+
+#[derive(Deserialize)]
+struct ListenBrainzApiListen {
+    listened_at: Option<i64>,
+    track_metadata: Option<ListenBrainzApiTrackMetadata>,
+}
+
+#[derive(Deserialize)]
+struct ListenBrainzApiTrackMetadata {
+    track_name: Option<String>,
+    artist_name: Option<String>,
+    mbid_mapping: Option<ListenBrainzMbidMapping>,
+}
+
+#[derive(Deserialize)]
+struct ListenBrainzMbidMapping {
+    caa_release_mbid: Option<String>,
+    caa_id: Option<u64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -66,6 +99,134 @@ async fn fetch_status<T: for<'de> Deserialize<'de>>(path: &str) -> Result<T, Str
     response.json().await.map_err(|error| error.to_string())
 }
 
+async fn fetch_listenbrainz_listens(path: &str) -> Result<Vec<ListenBrainzApiListen>, String> {
+    let url = format!("https://api.listenbrainz.org/1/user/{LISTENBRAINZ_USERNAME}/{path}");
+    let response = Request::get(&url)
+        .send()
+        .await
+        .map_err(|error| error.to_string())?;
+    if !response.ok() {
+        return Err(format!("HTTP {}", response.status()));
+    }
+    let data: ListenBrainzApiResponse = response.json().await.map_err(|error| error.to_string())?;
+    Ok(data.payload.listens)
+}
+
+async fn fetch_listenbrainz_status() -> Result<ListenBrainzData, String> {
+    let playing = fetch_listenbrainz_listens("playing-now").await?;
+    let now_playing = !playing.is_empty();
+    let listen = match playing.into_iter().next() {
+        Some(listen) => Some(listen),
+        None => fetch_listenbrainz_listens("listens?count=1")
+            .await?
+            .into_iter()
+            .next(),
+    };
+
+    let track = listen
+        .map(|listen| {
+            let metadata = listen.track_metadata.ok_or_else(|| {
+                "ListenBrainz returned a listen without track metadata".to_string()
+            })?;
+            let name = metadata
+                .track_name
+                .filter(|name| !name.trim().is_empty())
+                .ok_or_else(|| "ListenBrainz returned a track without a name".to_string())?;
+            let artists = metadata
+                .artist_name
+                .filter(|artist| !artist.trim().is_empty())
+                .unwrap_or_else(|| "unknown artist".to_string());
+            let artwork_url = metadata.mbid_mapping.and_then(|mapping| {
+                let release_mbid = mapping.caa_release_mbid?;
+                if !is_valid_mbid(&release_mbid) {
+                    return None;
+                }
+                Some(match mapping.caa_id.filter(|id| *id > 0) {
+                    Some(caa_id) => format!(
+                        "https://coverartarchive.org/release/{release_mbid}/{caa_id}-250.jpg"
+                    ),
+                    None => {
+                        format!("https://coverartarchive.org/release/{release_mbid}/front-250")
+                    }
+                })
+            });
+            Ok::<ListenBrainzTrack, String>(ListenBrainzTrack {
+                name,
+                artists,
+                artwork_url,
+                played_at: listen.listened_at,
+            })
+        })
+        .transpose()?;
+
+    Ok(ListenBrainzData { now_playing, track })
+}
+
+fn is_valid_mbid(value: &str) -> bool {
+    value.len() == 36
+        && value.bytes().enumerate().all(|(index, byte)| {
+            if matches!(index, 8 | 13 | 18 | 23) {
+                byte == b'-'
+            } else {
+                byte.is_ascii_hexdigit()
+            }
+        })
+}
+
+fn refresh_listenbrainz_status(listening: UseStateHandle<LoadState<ListenBrainzData>>) {
+    spawn_local(async move {
+        listening.set(match fetch_listenbrainz_status().await {
+            Ok(data) => LoadState::Loaded(data),
+            Err(error) => {
+                web_sys::console::error_1(
+                    &format!("ListenBrainz status fetch failed: {error}").into(),
+                );
+                LoadState::Failed
+            }
+        });
+    });
+}
+
+fn page_view_cookie_value(cookies: &str) -> Option<String> {
+    cookies.split(';').find_map(|cookie| {
+        let (name, value) = cookie.trim().split_once('=')?;
+        (name == PAGE_VIEW_COOKIE_NAME
+            && value.len() == 24
+            && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .then(|| value.to_ascii_lowercase())
+    })
+}
+
+fn get_or_create_page_view_cookie() -> Result<String, String> {
+    let document = web_sys::window()
+        .and_then(|window| window.document())
+        .ok_or_else(|| "Browser document is unavailable".to_string())?;
+    let document = document
+        .dyn_ref::<web_sys::HtmlDocument>()
+        .ok_or_else(|| "Browser cookies are unavailable".to_string())?;
+    let cookies = document
+        .cookie()
+        .map_err(|error| format!("Unable to read page-view cookie: {error:?}"))?;
+    if let Some(value) = page_view_cookie_value(&cookies) {
+        return Ok(value);
+    }
+
+    let random = (js_sys::Math::random() * (u32::MAX as f64 + 1.0)) as u32;
+    let value = format!("{:016x}{random:08x}", js_sys::Date::now() as u64);
+    let cookie = format!(
+        "{PAGE_VIEW_COOKIE_NAME}={value}; Max-Age={PAGE_VIEW_COOKIE_MAX_AGE_SECONDS}; Path=/; SameSite=Lax; Secure"
+    );
+    document
+        .set_cookie(&cookie)
+        .map_err(|error| format!("Unable to save page-view cookie: {error:?}"))?;
+
+    let cookies = document
+        .cookie()
+        .map_err(|error| format!("Unable to verify page-view cookie: {error:?}"))?;
+    page_view_cookie_value(&cookies)
+        .ok_or_else(|| "Browser did not persist the page-view cookie".to_string())
+}
+
 fn time_ago(timestamp: Option<i64>) -> Option<String> {
     let seconds = timestamp?;
     let elapsed = (js_sys::Date::now() / 1000.0) as i64 - seconds;
@@ -82,14 +243,6 @@ fn time_ago(timestamp: Option<i64>) -> Option<String> {
     }
 }
 
-fn track_time_ago(played_at: Option<&str>) -> Option<String> {
-    let milliseconds = js_sys::Date::parse(played_at?);
-    if !milliseconds.is_finite() || milliseconds < 0.0 {
-        return None;
-    }
-    time_ago(Some((milliseconds / 1000.0) as i64))
-}
-
 #[function_component(App)]
 fn app() -> Html {
     let listening = use_state(|| LoadState::<ListenBrainzData>::Loading);
@@ -101,27 +254,38 @@ fn app() -> Html {
     let sending = use_state(|| false);
     let message_input_ref = use_node_ref();
     let honeypot_ref = use_node_ref();
-    let easter_egg = use_state(|| false);
-    let man_visible = use_state(|| 0u8);
-    let tree_clicks = use_state(|| 0u8);
-    let tree_click_cooldown = use_state(|| false);
+    let luna_audio_ref = use_node_ref();
+
+    let on_luna_click = {
+        let luna_audio_ref = luna_audio_ref.clone();
+        Callback::from(move |_| {
+            let Some(audio) = luna_audio_ref.cast::<web_sys::HtmlAudioElement>() else {
+                web_sys::console::error_1(&"Luna audio element is unavailable".into());
+                return;
+            };
+            audio.set_current_time(0.0);
+            match audio.play() {
+                Ok(play_promise) => {
+                    spawn_local(async move {
+                        if let Err(error) = JsFuture::from(play_promise).await {
+                            web_sys::console::error_1(
+                                &format!("Luna audio playback failed: {error:?}").into(),
+                            );
+                        }
+                    });
+                }
+                Err(error) => web_sys::console::error_1(
+                    &format!("Luna audio playback failed: {error:?}").into(),
+                ),
+            }
+        })
+    };
 
     {
         let listening = listening.clone();
         let steam = steam.clone();
         use_effect_with((), move |_| {
-            let listening_initial = listening.clone();
-            spawn_local(async move {
-                listening_initial.set(match fetch_status("/listenbrainz-status.json").await {
-                    Ok(data) => LoadState::Loaded(data),
-                    Err(error) => {
-                        web_sys::console::error_1(
-                            &format!("ListenBrainz status fetch failed: {error}").into(),
-                        );
-                        LoadState::Failed
-                    }
-                });
-            });
+            refresh_listenbrainz_status(listening.clone());
 
             let steam_initial = steam.clone();
             spawn_local(async move {
@@ -137,19 +301,8 @@ fn app() -> Html {
             });
 
             let listening_refresh = listening.clone();
-            let listening_interval = Interval::new(30_000, move || {
-                let listening = listening_refresh.clone();
-                spawn_local(async move {
-                    listening.set(match fetch_status("/listenbrainz-status.json").await {
-                        Ok(data) => LoadState::Loaded(data),
-                        Err(error) => {
-                            web_sys::console::error_1(
-                                &format!("ListenBrainz status fetch failed: {error}").into(),
-                            );
-                            LoadState::Failed
-                        }
-                    });
-                });
+            let listening_interval = Interval::new(LISTENBRAINZ_POLL_INTERVAL_MS, move || {
+                refresh_listenbrainz_status(listening_refresh.clone());
             });
 
             let steam_refresh = steam.clone();
@@ -176,7 +329,20 @@ fn app() -> Html {
         let page_view_count = page_view_count.clone();
         use_effect_with((), move |_| {
             spawn_local(async move {
-                match Request::get(PAGE_VIEWS_ENDPOINT).send().await {
+                let visitor_id = match get_or_create_page_view_cookie() {
+                    Ok(visitor_id) => visitor_id,
+                    Err(error) => {
+                        web_sys::console::error_1(
+                            &format!("Page view cookie failed: {error}").into(),
+                        );
+                        return;
+                    }
+                };
+                match Request::get(PAGE_VIEWS_ENDPOINT)
+                    .header("X-Page-View-Id", &visitor_id)
+                    .send()
+                    .await
+                {
                     Ok(response) if response.ok() => match response.json::<PageViewCount>().await {
                         Ok(count) => page_view_count.set(Some(count.views)),
                         Err(error) => web_sys::console::error_1(
@@ -198,7 +364,6 @@ fn app() -> Html {
 
     {
         let emoji = emoji.clone();
-        let easter_egg = easter_egg.clone();
         use_effect_with((), move |_| {
             let options = [
                 "Images/emoji.png",
@@ -213,31 +378,6 @@ fn app() -> Html {
             if let Some(document) = web_sys::window().and_then(|window| window.document()) {
                 if let Ok(Some(favicon)) = document.query_selector("link[rel='icon']") {
                     let _ = favicon.set_attribute("href", options[selected]);
-                }
-                let already_viewed = document
-                    .dyn_ref::<web_sys::HtmlDocument>()
-                    .and_then(|document| document.cookie().ok())
-                    .unwrap_or_default()
-                    .contains("easterEggViewed=");
-                if !already_viewed && js_sys::Math::random() < 1.0 / 50.0 {
-                    easter_egg.set(true);
-                }
-            }
-            || ()
-        });
-    }
-
-    {
-        let easter_egg = *easter_egg;
-        use_effect_with(easter_egg, move |enabled| {
-            if let Some(body) = web_sys::window()
-                .and_then(|window| window.document())
-                .and_then(|document| document.body())
-            {
-                if *enabled {
-                    body.set_class_name("easter-egg");
-                } else {
-                    body.set_class_name("");
                 }
             }
             || ()
@@ -315,32 +455,6 @@ fn app() -> Html {
         })
     };
 
-    let on_tree_click = {
-        let tree_clicks = tree_clicks.clone();
-        let man_visible = man_visible.clone();
-        let tree_click_cooldown = tree_click_cooldown.clone();
-        Callback::from(move |_| {
-            if *tree_click_cooldown || *tree_clicks >= 3 {
-                return;
-            }
-            tree_click_cooldown.set(true);
-            let clicks = *tree_clicks + 1;
-            tree_clicks.set(clicks);
-            let man = clicks.min(3);
-            man_visible.set(man);
-            if man < 3 {
-                let man_visible = man_visible.clone();
-                Timeout::new(2_000, move || man_visible.set(0)).forget();
-            } else if let Some(document) = web_sys::window().and_then(|window| window.document()) {
-                if let Some(document) = document.dyn_ref::<web_sys::HtmlDocument>() {
-                    let _ = document.set_cookie("easterEggViewed=true; max-age=315360000; path=/");
-                }
-            }
-            let cooldown = tree_click_cooldown.clone();
-            Timeout::new(1_500, move || cooldown.set(false)).forget();
-        })
-    };
-
     let (listening_status, listening_track, listening_artist, listening_artwork) = match &*listening
     {
         LoadState::Loading => (
@@ -356,30 +470,21 @@ fn app() -> Html {
             None,
         ),
         LoadState::Loaded(data) => match &data.track {
-            Some(track) if track.name.as_deref().is_some_and(|name| !name.is_empty()) => {
-                let status = if data.now_playing.unwrap_or(false) {
+            Some(track) if !track.name.is_empty() => {
+                let status = if data.now_playing {
                     "Now Playing".into()
-                } else if let Some(ago) = track_time_ago(track.played_at.as_deref()) {
+                } else if let Some(ago) = time_ago(track.played_at) {
                     format!("Last played {ago}")
                 } else {
                     "Last Played".into()
                 };
                 (
                     status,
-                    track.name.clone().unwrap_or_default(),
-                    track
-                        .artists
-                        .clone()
-                        .unwrap_or_else(|| "unknown artist".into()),
+                    track.name.clone(),
+                    track.artists.clone(),
                     track.artwork_url.clone(),
                 )
             }
-            _ if data.updated_at.is_none() => (
-                "ListenBrainz not configured".into(),
-                "waiting for the first update".into(),
-                String::new(),
-                None,
-            ),
             _ => (
                 "ListenBrainz status".into(),
                 "nothing playing yet".into(),
@@ -509,6 +614,10 @@ fn app() -> Html {
                         <img class="profile-picture" src="Images/cry.png" alt="Cry profile picture" />
                     </div>
                     <img class="profile-mask" src="Images/circleoverlay.png" alt="" aria-hidden="true" />
+                    <img class="profile-ear-popout profile-ear-left" src="Images/cry.png" alt=""
+                        aria-hidden="true" />
+                    <img class="profile-ear-popout profile-ear-right" src="Images/cry.png" alt=""
+                        aria-hidden="true" />
                 </div>
             </section>
 
@@ -517,7 +626,7 @@ fn app() -> Html {
                     <div class="card-mark">{"info"}</div>
                     <div class="intro-content">
                         <div class="intro-copy">
-                            <h1>{"i'm cry"} <img id="profileEmoji" class="profile-emoji" src={(*emoji).clone()} alt="" /></h1>
+                            <h1>{"i'm cry"} <img class="profile-emoji" src={(*emoji).clone()} alt="" /></h1>
                             <ul><li>{"i like playing games"}</li></ul>
                         </div>
                     </div>
@@ -526,17 +635,17 @@ fn app() -> Html {
                 <section class="dashboard-card listening-card">
                     <div class="card-mark">{"music"}</div>
                     <div class="card-header"><h2>{"what i'm listening to"}</h2></div>
-                    <div class="feature-widget lastfm-widget">
-                        <img id="lastfmArtwork" class="lastfm-artwork live-artwork"
+                    <div class="feature-widget listening-widget">
+                        <img class="listening-artwork"
                             src={listening_artwork.clone().unwrap_or_else(|| "Images/lastfm.png".into())}
                             style={if listening_artwork.is_some() { "display: block" } else { "display: none" }}
                             alt="Album artwork" />
-                        <div class="lastfm-info">
-                            <div class="lastfm-status" id="lastfmStatus">{listening_status}</div>
-                            <div class="lastfm-track" id="lastfmTrack">{listening_track}</div>
-                            <div class="lastfm-artist" id="lastfmArtist">{listening_artist}</div>
+                        <div class="listening-info">
+                            <div class="listening-status">{listening_status}</div>
+                            <div class="listening-track">{listening_track}</div>
+                            <div class="listening-artist">{listening_artist}</div>
                         </div>
-                        <a class="lastfm-link" id="lastfmLink" href={LASTFM_PROFILE_URL} target="_blank"
+                        <a class="lastfm-link" href={LASTFM_PROFILE_URL} target="_blank"
                             rel="noreferrer noopener" title="Last.fm" aria-label="Open Last.fm profile">
                             <img src="Images/lastfm.png" alt="" />
                         </a>
@@ -554,28 +663,34 @@ fn app() -> Html {
                             </a>
                         })}
                     </div>
+                    <button class="luna-trigger" type="button" aria-label="Play Luna's meow"
+                        onclick={on_luna_click}>
+                        <img src="Images/luna.png" alt="" />
+                    </button>
+                    <audio src="Images/lunameow.mp3" preload="auto"
+                        aria-hidden="true" style="display: none" ref={luna_audio_ref} />
                 </section>
 
                 <section class="dashboard-card playing-card">
                     <div class="card-mark">{"games"}</div>
                     <div class="card-header"><h2>{"what i'm playing"}</h2></div>
                     <div class="feature-widget steam-widget">
-                        <img id="steamArtwork" class="steam-artwork live-artwork"
+                        <img class="steam-artwork"
                             src={steam_artwork.clone().unwrap_or_else(|| "Images/steam.webp".into())}
                             style={if steam_artwork.is_some() { "display: block" } else { "display: none" }}
                             alt="Steam artwork" />
                         <div class="steam-info">
-                            <div class="steam-status" id="steamStatus">{steam_status}</div>
-                            <div class="steam-game" id="steamGame">{steam_game}</div>
-                            <div class="steam-detail" id="steamDetail">{steam_detail}</div>
+                            <div class="steam-status">{steam_status}</div>
+                            <div class="steam-game">{steam_game}</div>
+                            <div class="steam-detail">{steam_detail}</div>
                         </div>
-                        <a class="steam-link" id="steamLink" href={steam_href} target="_blank"
+                        <a class="steam-link" href={steam_href} target="_blank"
                             rel="noreferrer noopener" title="Steam" aria-label="Steam">
                             <img src="Images/steam.webp" alt="Steam" />
                         </a>
                     </div>
                     <div class="recent-games">
-                        <div class="favorite-games" id="recentGames">
+                        <div class="favorite-games">
                             {for recent_games.iter().map(|game| {
                                 let appid = game.appid.unwrap_or_default();
                                 let name = game.name.clone().unwrap_or_default();
@@ -595,15 +710,15 @@ fn app() -> Html {
             </main>
 
             <section class="contact-card" aria-label="Send a message">
-                <form id="messageForm" class="message-form" onsubmit={on_message_submit}>
-                    <input id="messageText" name="message" type="text" maxlength="1983"
+                <form class="message-form" onsubmit={on_message_submit}>
+                    <input name="message" type="text" maxlength="1983"
                         placeholder="Want to say something?" aria-label="Your message" autocomplete="off"
                         value={(*message).clone()} oninput={on_message_input} ref={message_input_ref} />
                     <input class="message-honeypot" name="website" type="text" tabindex="-1"
                         autocomplete="off" aria-hidden="true" ref={honeypot_ref} />
                     <button type="submit" disabled={*sending}>{"send"}</button>
                 </form>
-                <p id="messageFormStatus" class="message-form-status" role="status" aria-live="polite">
+                <p class="message-form-status" role="status" aria-live="polite">
                     {(*message_status).clone()}
                 </p>
             </section>
@@ -618,18 +733,6 @@ fn app() -> Html {
                 </aside>
             }
 
-            if *easter_egg {
-                <>
-                    <img id="easter-egg-tree" src="Images/tree.webp" alt="Tree"
-                        style="display: block" onclick={on_tree_click.clone()} />
-                    <img id="easter-egg-man" src="Images/man.png" alt="Man"
-                        style={if *man_visible == 1 { "display: block" } else { "display: none" }} />
-                    <img id="easter-egg-man2" src="Images/man2.png" alt="Man2"
-                        style={if *man_visible == 2 { "display: block" } else { "display: none" }} />
-                    <img id="easter-egg-man3" src="Images/man3.png" alt="Man3"
-                        style={if *man_visible == 3 { "display: block" } else { "display: none" }} />
-                </>
-            }
         </>
     }
 }

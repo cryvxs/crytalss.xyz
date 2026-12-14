@@ -1,6 +1,7 @@
 const ALLOWED_ORIGIN = "https://crytalss.xyz";
 const LOCAL_PAGE_VIEW_ORIGIN = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
 const MESSAGE_MAX_LENGTH = 1983;
+const PAGE_VIEW_ID_TTL_MS = 31_536_000_000;
 const RATE_LIMIT_WINDOW_MS = 30_000;
 const recentSubmissions = new Map();
 
@@ -8,7 +9,7 @@ function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, X-Page-View-Id",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -45,10 +46,17 @@ export default {
         return jsonResponse({ error: "Page view counter is not configured" }, 503, origin);
       }
 
+      const visitorId = request.headers.get("X-Page-View-Id") || "";
+      if (!/^[a-f0-9]{24}$/i.test(visitorId)) {
+        return jsonResponse({ error: "Missing or invalid page-view cookie" }, 400, origin);
+      }
+      const visitorIdHash = await hashVisitorId(visitorId);
       const counterId = env.PAGE_VIEW_COUNTER.idFromName("crytalss.xyz");
       const counter = env.PAGE_VIEW_COUNTER.get(counterId);
       const response = await counter.fetch("https://page-view-counter/increment", {
-        method: "POST"
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: visitorIdHash
       });
       if (!response.ok) {
         console.error("Page view counter returned HTTP", response.status);
@@ -111,6 +119,11 @@ export default {
   }
 };
 
+async function hashVisitorId(visitorId) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(visitorId));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export class PageViewCounter {
   constructor(state) {
     this.state = state;
@@ -120,6 +133,10 @@ export class PageViewCounter {
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405 });
     }
+    const visitorIdHash = await request.text();
+    if (!/^[a-f0-9]{64}$/i.test(visitorIdHash)) {
+      return new Response("Invalid page-view identifier", { status: 400 });
+    }
 
     this.state.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS page_views (id INTEGER PRIMARY KEY CHECK (id = 1), views INTEGER NOT NULL)"
@@ -128,8 +145,26 @@ export class PageViewCounter {
       "INSERT OR IGNORE INTO page_views (id, views) VALUES (1, 0)"
     );
     this.state.storage.sql.exec(
-      "UPDATE page_views SET views = views + 1 WHERE id = 1"
+      "CREATE TABLE IF NOT EXISTS page_view_visitors (visitor_id TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)"
     );
+    const now = Date.now();
+    this.state.storage.sql.exec(
+      "DELETE FROM page_view_visitors WHERE expires_at <= ?",
+      now
+    );
+    this.state.storage.sql.exec(
+      "INSERT OR IGNORE INTO page_view_visitors (visitor_id, expires_at) VALUES (?, ?)",
+      visitorIdHash,
+      now + PAGE_VIEW_ID_TTL_MS
+    );
+    const isNewVisitor = Number(
+      this.state.storage.sql.exec("SELECT changes() AS inserted").one().inserted
+    ) === 1;
+    if (isNewVisitor) {
+      this.state.storage.sql.exec(
+        "UPDATE page_views SET views = views + 1 WHERE id = 1"
+      );
+    }
     const row = this.state.storage.sql
       .exec("SELECT views FROM page_views WHERE id = 1")
       .one();

@@ -62,7 +62,7 @@ body::before {
   }
 }
 
-.lastfm-widget,
+.listening-widget,
 .steam-widget {
   position: relative;
   display: flex;
@@ -79,13 +79,13 @@ body::before {
   text-transform: none;
 }
 
-.lastfm-widget:hover,
+.listening-widget:hover,
 .steam-widget:hover {
   transform: translateY(-2px);
   border-color: rgba(255,255,255,0.16);
 }
 
-.lastfm-artwork,
+.listening-artwork,
 .steam-artwork {
   width: 74px;
   height: 74px;
@@ -96,7 +96,7 @@ body::before {
   box-shadow: 0 12px 28px rgba(0,0,0,0.24);
 }
 
-.lastfm-info,
+.listening-info,
 .steam-info {
   display: flex;
   flex: 1;
@@ -137,7 +137,7 @@ body::before {
 }
 
 .steam-status,
-.lastfm-status {
+.listening-status {
   text-transform: uppercase;
   font-size: 0.72rem;
   letter-spacing: 0.16em;
@@ -146,7 +146,7 @@ body::before {
 }
 
 .steam-game,
-.lastfm-track {
+.listening-track {
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.25;
@@ -159,7 +159,7 @@ body::before {
 }
 
 .steam-detail,
-.lastfm-artist {
+.listening-artist {
   font-size: 0.88rem;
   color: rgba(255,255,255,0.68);
   text-transform: none !important;
@@ -268,74 +268,6 @@ img { pointer-events: none; -webkit-user-drag: none; }
 
 }
 
-/* Easter Egg Mode */
-body.easter-egg {
-  background: radial-gradient(circle at top left, rgba(0, 0, 0, 0.1), transparent 32%), radial-gradient(circle at 82% 18%, rgba(0, 0, 0, 0.1), transparent 24%), linear-gradient(135deg, #000000 0%, #050505 50%, #0a0a0a 100%);
-}
-
-body.easter-egg .steam-link,
-body.easter-egg .lastfm-link {
-  background: #0a0a0a;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-body.easter-egg .steam-link:hover,
-body.easter-egg .lastfm-link:hover {
-  background: #0f0f0f;
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-#easter-egg-tree {
-  position: fixed;
-  left: calc(8% - 45px); /* moved 5px left */
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  max-width: 350px;
-  max-height: 350px;
-  pointer-events: auto;
-  display: none;
-  cursor: default;
-}
-
-#easter-egg-man {
-  position: fixed;
-  left: calc(8% + 60px); /* moved 20px right */
-  top: calc(50% + 135px); /* moved 30px up */
-  transform: translateX(-50%);
-  z-index: 2;
-  max-width: 350px;
-  max-height: 350px;
-  pointer-events: none;
-  display: none;
-  opacity: 1;
-}
-
-#easter-egg-man2 {
-  position: fixed;
-  left: calc(8% + 60px); /* moved 20px right */
-  top: calc(50% + 135px); /* moved 30px up */
-  transform: translateX(-50%);
-  z-index: 2;
-  max-width: 350px;
-  max-height: 350px;
-  pointer-events: none;
-  display: none;
-  opacity: 1;
-}
-
-#easter-egg-man3 {
-  position: fixed;
-  left: calc(8% + 60px); /* moved 20px right */
-  top: calc(50% + 135px); /* moved 30px up */
-  transform: translateX(-50%);
-  z-index: 2;
-  max-width: 350px;
-  max-height: 350px;
-  pointer-events: none;
-  display: none;
-}
-
 /* Reference-inspired dashboard layout */
 .dashboard-grid {
   position: relative;
@@ -425,18 +357,14 @@ body.easter-egg .lastfm-link:hover {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.035);
 }
 
-.feature-widget .lastfm-artwork,
+.feature-widget .listening-artwork,
 .feature-widget .steam-artwork {
   width: 96px;
   height: 96px;
   border-radius: 14px;
 }
 
-.live-artwork {
-  display: none;
-}
-
-.feature-widget .lastfm-info,
+.feature-widget .listening-info,
 .feature-widget .steam-info {
   padding-right: 34px;
 }
@@ -475,6 +403,76 @@ body.easter-egg .lastfm-link:hover {
 
 .links-card .buttons {
   gap: 2px;
+}
+
+.links-card {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.links-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,0.04);
+  border-radius: inherit;
+  background: #0f1113;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.2);
+  pointer-events: auto;
+}
+
+.links-card .card-mark,
+.links-card .card-header,
+.links-card .buttons {
+  position: relative;
+  z-index: 2;
+}
+
+.links-card .luna-trigger {
+  position: absolute;
+  right: -38px;
+  bottom: -2px;
+  z-index: 0;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.links-card .luna-trigger img {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: block;
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  pointer-events: none;
+  transform: rotate(45deg);
+  transition: transform 360ms ease-in-out, filter 320ms ease-in-out;
+}
+
+.links-card .luna-trigger:hover img,
+.links-card .luna-trigger:focus-visible img {
+  filter: drop-shadow(0 8px 10px rgba(0,0,0,0.35));
+  transform: translate(8px, -8px) rotate(45deg) scale(1.05);
+}
+
+.links-card .luna-trigger:focus-visible {
+  outline: none;
+}
+
+.links-card .luna-trigger:focus-visible img {
+  outline: 2px solid rgba(244,247,251,0.8);
+  outline-offset: 2px;
 }
 
 .links-card .buttons a {
@@ -547,7 +545,7 @@ body.easter-egg .lastfm-link:hover {
     font-size: 0.9rem;
   }
 
-  .feature-widget .lastfm-artwork,
+  .feature-widget .listening-artwork,
   .feature-widget .steam-artwork {
     width: 76px;
     height: 76px;
@@ -855,6 +853,35 @@ body.easter-egg .lastfm-link:hover {
   margin-top: clamp(48px, 10vh, 88px);
 }
 
+.profile-ear-popout {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.18));
+}
+
+.profile-ear-left {
+  transform: translateY(2%);
+  clip-path: polygon(
+    0 8%, 6% 8%, 13% 10%, 20% 13%, 25% 17%, 28% 22%,
+    28% 32%, 25% 37%, 19% 42%, 12% 41%, 5% 38%, 0 35%
+  );
+}
+
+.profile-ear-right {
+  transform: translateY(-2%);
+  clip-path: polygon(
+    60% 23%, 63% 16%, 69% 10%, 77% 4%, 84% -3%, 92% -3%,
+    100% 0, 100% 39%, 93% 42%, 87% 42%, 81% 39%, 75% 35%,
+    69% 31%, 64% 27%
+  );
+}
+
 .profile-picture-mask,
 .profile-mask {
   position: absolute;
@@ -866,6 +893,7 @@ body.easter-egg .lastfm-link:hover {
 }
 
 .profile-picture-mask {
+  z-index: 1;
   animation: profile-mask-spin 42s linear infinite;
   transform-origin: center;
   -webkit-mask-image: url("../Images/profile-shape-mask.png");
@@ -890,6 +918,7 @@ body.easter-egg .lastfm-link:hover {
 }
 
 .profile-mask {
+  z-index: 2;
   animation: profile-mask-spin 42s linear infinite;
   transform-origin: center;
 }
@@ -951,7 +980,10 @@ body.easter-egg .lastfm-link:hover {
   .profile-waves,
   .profile-picture-mask,
   .profile-picture,
-  .profile-mask {
+  .profile-mask,
+  .profile-ear-popout,
+  .luna-trigger img {
     animation: none;
+    transition: none;
   }
 }
