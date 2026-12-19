@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-19T02:29:38Z",
+  "updated_at": "2026-12-19T08:27:54Z",
   "steamid": "76561199105502199",
   "persona_name": "cry",
   "now_playing": false,
@@ -7,7 +7,7 @@
   "recent_game": {
     "name": "Danganronpa V3: Killing Harmony",
     "appid": 567640,
-    "playtime_2weeks": 2904,
+    "playtime_2weeks": 2624,
     "last_played_timestamp": null,
     "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/567640/header.jpg?t=1750134757"
   },
@@ -15,7 +15,7 @@
     {
       "name": "Danganronpa V3: Killing Harmony",
       "appid": 567640,
-      "playtime_2weeks": 2904,
+      "playtime_2weeks": 2624,
       "last_played_timestamp": null,
       "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/567640/header.jpg?t=1750134757"
     },
@@ -34,11 +34,11 @@
       "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4304060/193353d185ee1af3d51068346d9d1a32e81e8ec5/header.jpg?t=1794470411"
     },
     {
-      "name": "Dead by Daylight",
-      "appid": 381210,
-      "playtime_2weeks": 29,
+      "name": "The Binding of Isaac: Rebirth",
+      "appid": 250900,
+      "playtime_2weeks": 48,
       "last_played_timestamp": null,
-      "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/381210/header.jpg?t=1796752952"
+      "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/250900/header.jpg?t=1731977365"
     }
   ],
   "profile_url": "https://steamcommunity.com/profiles/76561199105502199"
