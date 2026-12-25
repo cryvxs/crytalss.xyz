@@ -1,30 +1,30 @@
 {
-  "updated_at": "2026-12-25T15:45:24Z",
+  "updated_at": "2026-12-25T20:55:31Z",
   "steamid": "76561199105502199",
   "persona_name": "cry",
   "now_playing": false,
   "current_game": null,
   "recent_game": {
-    "name": "Danganronpa V3: Killing Harmony",
-    "appid": 567640,
-    "playtime_2weeks": 524,
+    "name": "Garry's Mod",
+    "appid": 4000,
+    "playtime_2weeks": 489,
     "last_played_timestamp": null,
-    "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/567640/header.jpg?t=1750134757"
+    "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4000/header.jpg?t=1796661749"
   },
   "recent_games": [
-    {
-      "name": "Danganronpa V3: Killing Harmony",
-      "appid": 567640,
-      "playtime_2weeks": 524,
-      "last_played_timestamp": null,
-      "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/567640/header.jpg?t=1750134757"
-    },
     {
       "name": "Garry's Mod",
       "appid": 4000,
       "playtime_2weeks": 489,
       "last_played_timestamp": null,
       "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4000/header.jpg?t=1796661749"
+    },
+    {
+      "name": "Danganronpa V3: Killing Harmony",
+      "appid": 567640,
+      "playtime_2weeks": 214,
+      "last_played_timestamp": null,
+      "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/567640/header.jpg?t=1750134757"
     },
     {
       "name": "Escape the Backrooms",
