@@ -1,9 +1,13 @@
 {
-  "updated_at": "2026-12-28T21:11:58Z",
+  "updated_at": "2026-12-29T03:42:45Z",
   "steamid": "76561199105502199",
   "persona_name": "cry",
-  "now_playing": false,
-  "current_game": null,
+  "now_playing": true,
+  "current_game": {
+    "name": "Dub Night Live",
+    "appid": "5099290",
+    "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5099290/3e685d2a2a8486df03dd001edf581a792597ff5a/header.jpg?t=1798387871"
+  },
   "recent_game": {
     "name": "Garry's Mod",
     "appid": 4000,
@@ -29,16 +33,16 @@
     {
       "name": "VRChat",
       "appid": 438100,
-      "playtime_2weeks": 64,
+      "playtime_2weeks": 76,
       "last_played_timestamp": null,
       "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/438100/header.jpg?t=1796663735"
     },
     {
-      "name": "It Takes Two",
-      "appid": 1426210,
-      "playtime_2weeks": 57,
+      "name": "Dub Night Live",
+      "appid": 5099290,
+      "playtime_2weeks": 60,
       "last_played_timestamp": null,
-      "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/header.jpg?t=1796999535"
+      "img_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5099290/3e685d2a2a8486df03dd001edf581a792597ff5a/header.jpg?t=1798387871"
     }
   ],
   "profile_url": "https://steamcommunity.com/profiles/76561199105502199"
